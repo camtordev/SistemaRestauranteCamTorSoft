@@ -28,7 +28,25 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $user = auth()->user();
+
+        if (!$user->active) {
+            auth()->guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            return redirect()->route('login')->with('error', 'Tu cuenta está desactivada.');
+        }
+
+        $redirectRoutes = [
+            'admin' => 'dashboard',
+            'cajero' => 'dashboard.caja',
+            'mesero' => 'dashboard.mesero',
+            'cocina' => 'dashboard.cocina',
+        ];
+
+        $route = $redirectRoutes[$user->role] ?? 'dashboard';
+
+        return redirect()->intended(route($route, absolute: false));
     }
 
     /**
